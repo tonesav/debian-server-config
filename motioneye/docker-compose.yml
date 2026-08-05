@@ -1,0 +1,14 @@
+
+services:
+  motioneye:
+    image: ccrisan/motioneye:master-amd64
+    container_name: motioneye
+    ports:
+      - "8765:8765"  # Adjust port if needed
+    volumes:
+      - ./motioneye:/etc/motioneye
+      - /etc/localtime:/etc/localtime:ro
+      - /data/motioneye:/var/lib/motioneye
+#    devices:
+#      - /dev/video0:/dev/video0  # Use the correct device for your camera
+    restart: unless-stopped

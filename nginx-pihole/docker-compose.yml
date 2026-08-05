@@ -1,0 +1,29 @@
+services:
+  # Nginx Proxy Manager (Handles Nginx Reverse Proxy + Let's Encrypt automated renewals)
+  nginx-proxy:
+    image: 'jc21/nginx-proxy-manager:latest'
+    container_name: nginx-proxy
+    restart: unless-stopped
+    ports:
+      - '80:80'   # HTTP traffic
+      - '443:443' # HTTPS traffic
+      - '81:81'   # NPM Admin Web GUI Console
+    volumes:
+      - ./nginx/data:/data
+      - ./nginx/letsencrypt:/etc/letsencrypt
+
+  # Pi-hole DNS and Ad-blocking core
+  pihole:
+    image: 'pihole/pihole:latest'
+    container_name: pihole
+    restart: unless-stopped
+    ports:
+      - '53:53/tcp'   # DNS over TCP
+      - '53:53/udp'   # DNS over UDP
+      - '8080:80'     # Shifts Pi-hole Dashboard off host port 80 to prevent conflicts
+    environment:
+      TZ: 'Europe/London'
+      WEBPASSWORD: 'Holly1971@' # Set your dashboard password
+    volumes:
+      - ./pihole/config:/etc/pihole
+      - ./pihole/dnsmasq:/etc/dnsmasq.d

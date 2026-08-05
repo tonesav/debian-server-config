@@ -1,0 +1,21 @@
+# 1. Ignore all files inside subdirectories by default
+/*/*
+
+# 2. Allow Git to traverse subdirectories
+!/*/
+
+# 3. Whitelist docker compose files, scripts, and configs ONLY
+!/**/docker-compose.yml
+!/**/docker-compose.yaml
+!/**/*.yml
+!/**/*.yaml
+!/**/*.conf
+!/**/*.env.example
+!/**/*.sh
+!/.gitignore
+!/README.md
+
+# 4. Explicitly block sensitive/root-owned key files
+**/*id_ed25519*
+**/*id_rsa*
+**/letsencrypt/

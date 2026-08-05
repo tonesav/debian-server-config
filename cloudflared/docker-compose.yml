@@ -1,0 +1,10 @@
+# version: '3.8'
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token cloudflared tunnel run --token eyJhIjoiODA0NGM5MWE1YjhiZWEyODVlZjE1MmY4YjgzNzdmZGMiLCJ0IjoiYjk3ODJhY2eyJhIjoiODA0NGM5MWE1YjhiZWEyODVlZjE1MmY4YjgzNzdmZGMiLCJ0IjoiYjk3ODJhY2MtZjFlMC00ODVlLWFiOTMtNTI1YmE0NDZmZjhiIiwicyI6Ik1ETTNOakl4WW1VdE5EUmlOeTAwTlRBM0xXSTJPVEl0WW1GaU5ETTVaV1JsTmpkaCJ9
+    environment :
+      -  TUNNEL_TOKEN=eyJhIjoiODA0NGM5MWE1YjhiZWEyODVlZjE1MmY4YjgzNzdmZGMiLCJ0IjoiYjk3ODJhY2MtZjFlMC00ODVlLWFiOTMtNTI1YmE0NDZmZjhiIiwicyI6Ik1ETTNOakl4WW1VdE5EUmlOeTAwTlRBM0xXSTJPVEl0WW1GaU5ETTVaV1JsTmpkaCJ9
+

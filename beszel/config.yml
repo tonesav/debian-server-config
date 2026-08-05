@@ -1,0 +1,10 @@
+# Values for port, users, and token are optional.
+# Defaults are port 45876, the first created user, and a generated UUID token.
+
+systems:
+    - name: debain
+      host: 192.168.1.224
+      port: 45876
+      token: 1a8c8-3e990563e-1a058-06af6419b
+      users:
+        - anthonysavage71@gmail.com
