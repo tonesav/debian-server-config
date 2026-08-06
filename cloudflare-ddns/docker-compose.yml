@@ -4,7 +4,7 @@ services:
     container_name: cloudflare-ddns
     restart: unless-stopped
     environment:
-      - CF_API_TOKEN=Your_Cloudflare_API_Token_Here  # The token you created in the previous step
+      - CF_API_TOKEN=${CF_API_TOKEN}  # The token you created in the previous step
       - DOMAINS=home.tonesav.co.uk             # Your specific subdomain or root domain
       - PROXIED=true                            # Set 'true' to use Cloudflare's CDN/Security
       - UPDATE_CRON=@every 5m                   # How often to check for IP changes
