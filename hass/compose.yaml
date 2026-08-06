@@ -3,13 +3,19 @@ services:
     container_name: homeassistant
     image: "ghcr.io/home-assistant/home-assistant:stable"
     volumes:
-      - ./hass-config/homeassistant:/config
+      - /home/tony/pods/hass/hass-config:/config
       - /etc/localtime:/etc/localtime:ro
     restart: unless-stopped
-    privileged: true
+#   privileged: true
     network_mode: host
     depends_on:
       - mosquitto
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8123/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
 
   nodered:
     container_name: nodered
@@ -18,12 +24,18 @@ services:
     ports:
       - "1880:1880"
     volumes:
-      - ./nodered:/data
+      - /home/tony/pods/hass/nodered:/data
     environment:
       - TZ=Europe/London
     depends_on:
       - homeassistant
       - mosquitto
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:1880', (res) => { process.exit(res.statusCode === 200 ? 0 : 1); })\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
   mosquitto:
     container_name: mosquitto
@@ -33,22 +45,12 @@ services:
       - "1883:1883"
       - "9001:9001"
     volumes:
-      - ./mosquitto/config:/mosquitto/config
-      - ./mosquitto/data:/mosquitto/data
-      - ./mosquitto/log:/mosquitto/log
-
-  vscode:
-    container_name: vscode
-    image: lscr.io/linuxserver/code-server:latest
-    restart: unless-stopped
-    ports:
-      - "8443:8443"
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=Europe/London
-    volumes:
-      - ./hass-config:/config/hass
-      - ./nodered:/config/nodered
-      - ./mosquitto:/config/mosquitto
-
+      - /home/tony/pods/hass/mosquitto/config:/mosquitto/config
+      - /home/tony/pods/hass/mosquitto/data:/mosquitto/data
+      - /home/tony/pods/hass/mosquitto/log:/mosquitto/log
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 1883 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
