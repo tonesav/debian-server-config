@@ -1,0 +1,50 @@
+automation: !include automations.yaml
+# Helpers
+input_boolean:
+  dryer_running:
+    name: "Dryer Running"
+    icon: mdi:tumble-dryer
+
+# Custom Sidebar Links
+panel_custom:
+  - name: developer-tools
+    sidebar_title: Developer Tools
+    sidebar_icon: mdi:hammer
+    url_path: developer-tools/yaml
+
+# Universal Notifier Settings
+universal_notifier:
+  time_slots:
+    morning:
+      start: "07:00"
+      volume: 0.35
+    afternoon:
+      start: "10:00"
+      volume: 0.90
+    evening:
+      start: "19:00"
+      volume: 0.30
+    night:
+      start: "22:00"
+      volume: 0.10
+  dnd_start: "23:00"
+  dnd_end: "06:00"
+
+# Statistics and Time Tracking
+sensor:
+  - platform: history_stats
+    name: "Dryer Cycle Duration Today"
+    entity_id: input_boolean.dryer_running
+    state: "on"
+    type: time
+    start: "{{ now().replace(hour=0, minute=0, second=0) }}"
+    end: "{{ now() }}"
+
+template:
+  - sensor:
+      - name: "Last Dryer Finish Time"
+        state: >
+          {{ state_attr('automation.dryer_cycle_management', 'last_triggered').strftime('%H:%M') if state_attr('automation.dryer_cycle_management', 'last_triggered') else 'No data' }}
+        icon: mdi:clock-check
+external_packages:
+  - mcp

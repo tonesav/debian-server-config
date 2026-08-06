@@ -1,0 +1,84 @@
+heat_bed_to_100_and_track_filament:
+  alias: Heat Bed to 100 and Track Filament
+  sequence:
+  - if:
+    - condition: numeric_state
+      entity_id: number.p1s_01p00c632902171_bed_target_temperature
+      above: 99
+    then:
+    - action: number.set_value
+      target:
+        entity_id: number.p1s_01p00c632902171_bed_target_temperature
+      data:
+        value: 0
+    - action: timer.cancel
+      target:
+        entity_id: timer.bed_heating_timer
+    - action: notify.samsung_s25_ultra
+      data:
+        title: 3D Printer Alert
+        message: Bed heating and filament tracking cancelled.
+    - stop: Heating cancelled by user.
+  - action: number.set_value
+    target:
+      entity_id: number.p1s_01p00c632902171_bed_target_temperature
+    data:
+      value: 100
+  - wait_for_trigger:
+    - trigger: numeric_state
+      entity_id: sensor.p1s_01p00c632902171_bed_temperature
+      above: 25
+  - variables:
+      start_time: '{{ now() }}'
+  - action: timer.start
+    target:
+      entity_id: timer.bed_heating_timer
+  - if:
+    - condition: numeric_state
+      entity_id: sensor.p1s_01p00c632902171_nozzle_temperature
+      below: 45
+    then:
+    - wait_for_trigger:
+      - trigger: numeric_state
+        entity_id: sensor.p1s_01p00c632902171_nozzle_temperature
+        above: 44.9
+    - action: fan.turn_off
+      target:
+        entity_id:
+        - fan.p1s_01p00c632902171_auxiliary_fan
+        - fan.p1s_01p00c632902171_chamber_fan
+    - action: timer.finish
+      target:
+        entity_id: timer.bed_heating_timer
+    - variables:
+        mins: '{{ ((now() - start_time).total_seconds() | int) // 60 }}'
+        secs: '{{ ((now() - start_time).total_seconds() | int) % 60 }}'
+    - action: notify.samsung_s25_ultra
+      data:
+        title: 3D Printer Alert
+        message: Filament reading has reached 45°C! Fans turned off. Took {% if mins
+          > 0 %}{{ mins }}m {% endif %}{{ secs }}s.
+    else:
+    - wait_for_trigger:
+      - trigger: state
+        entity_id: binary_sensor.filament_temp_trend
+        to: 'on'
+        for:
+          seconds: 30
+    - action: fan.turn_off
+      target:
+        entity_id:
+        - fan.p1s_01p00c632902171_auxiliary_fan
+        - fan.p1s_01p00c632902171_chamber_fan
+    - action: timer.finish
+      target:
+        entity_id: timer.bed_heating_timer
+    - variables:
+        mins: '{{ ((now() - start_time).total_seconds() | int) // 60 }}'
+        secs: '{{ ((now() - start_time).total_seconds() | int) % 60 }}'
+    - action: notify.samsung_s25_ultra
+      data:
+        title: 3D Printer Alert
+        message: Filament temperature is now stable or rising! Fans turned off. Took
+          {% if mins > 0 %}{{ mins }}m {% endif %}{{ secs }}s.
+  mode: restart

@@ -1,0 +1,53 @@
+- alias: "Dryer Finished Announcement"
+  description: "Detect when the dryer finishes and announce via Alexa"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.dryer_plug_current_consumption # <-- CHANGE THIS to your sensor ID
+      below: 5
+      for:
+        minutes: 2
+  condition:
+    - condition: state
+      entity_id: input_boolean.dryer_running
+      state: "on"
+- alias: "Dryer Cycle Management"
+  description: "Starts and stops the dryer cycle based on P110 power usage"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.YOUR_P110_POWER_ID # <-- Replace with your P110 ID
+      above: 10
+      id: "started"
+    - platform: numeric_state
+      entity_id: sensor.YOUR_P110_POWER_ID # <-- Replace with your P110 ID
+      below: 5
+      for:
+        minutes: 2
+      id: "finished"
+  condition: []
+  action:
+    - choose:
+        # CYCLE START: Power goes above 10W
+        - conditions:
+            - condition: trigger_id
+              stellar_id: "started"
+          action:
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.dryer_running
+
+        # CYCLE END: Power stays below 5W and it was actually running
+        - conditions:
+            - condition: trigger_id
+              stellar_id: "finished"
+            - condition: state
+              entity_id: input_boolean.dryer_running
+              state: "on"
+          action:
+            - action: universal_notifier.send_message
+              data:
+                message: "The tumble dryer has finished."
+                target: media_player.YOUR_ALEXA_ID # <-- Replace with your Alexa ID
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.dryer_running
+  mode: restart

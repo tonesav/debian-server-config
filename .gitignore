@@ -1,10 +1,11 @@
-# 1. Ignore all files inside subdirectories by default
-/*/*
+# 1. Ignore all files by default
+*
 
-# 2. Allow Git to traverse subdirectories
-!/*/
+# 2. Allow Git to traverse ALL subdirectories at any depth
+!*/
+!**/
 
-# 3. Whitelist docker compose files, scripts, and configs ONLY
+# 3. Whitelist allowed config files and scripts
 !/**/docker-compose.yml
 !/**/docker-compose.yaml
 !/**/*.yml
@@ -15,10 +16,35 @@
 !/.gitignore
 !/README.md
 
-# 4. Explicitly block sensitive/root-owned key files
+# 4. Explicitly block secrets & sensitive data (OVERIDES WHITELIST)
+*.env
+**/.env
+**/secrets.yaml
 **/*id_ed25519*
 **/*id_rsa*
 **/letsencrypt/
-# Ignore all secret env files
-*.env
-**/.env
+
+# 5. Home Assistant & App Exclusions
+**/.storage/
+**/.cloud/
+**/deps/
+**/tts/
+**/blueprints/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Docker Database Directories (Root owned / live data)
+**/db/
+**/postgres/
+**/pgdata/
+**/mysql/
+**/mariadb/
+**/redis/
+
+# Large App Runtime Data & Builds
+**/sketch_data/
+**/node_modules/
+**/uploads/
+**/media/
