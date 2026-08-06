@@ -1,14 +1,28 @@
+# Home Assistant Core Configuration
+homeassistant:
+  latitude: !secret latitude
+  longitude: !secret longitude
+  elevation: !secret elevation
+  external_url: !secret external_url
+  internal_url: "http://192.168.1.224:8123"
 
 # Loads default set of integrations. Do not remove.
 default_config:
 
+recorder:
+  purge_keep_days: 90
+
 # Load frontend themes from the themes folder
 frontend:
+  extra_module_url:
+    - /hacsfiles/apexcharts-card/apexcharts-card.js
   themes: !include_dir_merge_named themes
 
 automation: !include automations.yaml
 script: !include scripts.yaml
 scene: !include scenes.yaml
+
+# HTTP Configuration for Reverse Proxy
 http:
   use_x_forwarded_for: true
   trusted_proxies:
@@ -16,3 +30,228 @@ http:
     - 172.17.0.0/16
     - 192.168.1.0/24
     - 127.0.0.1
+
+# =============================================================================
+# SpoolmanSync Configuration
+# Auto-generated for printer(s): 01p00c632902171
+# Supports 5 tray(s) across 1 printer(s)
+# =============================================================================
+
+# Helper to track last active tray per printer
+input_number:
+  spoolmansync_01p00c632902171_last_tray:
+    name: "SpoolmanSync 01p00c632902171 Last Tray"
+    min: 0
+    max: 99
+    step: 1
+
+# Utility meter to track filament usage per printer
+utility_meter:
+  filament_used_today:
+    source: sensor.p1s_01p00c632902171_total_usage
+    name: "Filament Used Today"
+    cycle: daily
+
+  filament_used_monthly:
+    source: sensor.p1s_01p00c632902171_total_usage
+    name: "Filament Used Monthly"
+    cycle: monthly
+
+  spoolmansync_01p00c632902171_filament_usage_meter:
+    unique_id: spoolmansync-01p00c632902171-filament-usage-meter
+    source: sensor.spoolmansync_01p00c632902171_filament_usage
+
+# REST commands to send updates to SpoolmanSync webhook
+rest_command:
+  spoolmansync_update_spool:
+    url: "http://192.168.1.224:3080/api/webhook"
+    method: POST
+    headers:
+      Content-Type: "application/json"
+      X-SpoolmanSync-Token: !secret X-SpoolmanSync-Token
+    payload: >
+      {
+        "event": "spool_usage",
+        "name": "{{ filament_name }}",
+        "material": "{{ filament_material }}",
+        "tray_uuid": "{{ filament_tray_uuid }}",
+        "used_weight": {{ filament_used_weight | default(0) | round(2) }},
+        "used_length": {{ filament_used_length | default(0) | round(2) }},
+        "color": "{{ filament_color }}",
+        "active_tray_id": "{{ filament_active_tray_id }}"
+      }
+
+  spoolmansync_tray_change:
+    url: "http://192.168.1.224:3080/api/webhook"
+    method: POST
+    headers:
+      Content-Type: "application/json"
+      X-SpoolmanSync-Token: !secret X-SpoolmanSync-Token
+    payload: >
+      {
+        "event": "tray_change",
+        "tray_entity_id": "{{ tray_entity_id }}",
+        "tray_uuid": "{{ tray_uuid }}",
+        "name": "{{ name }}",
+        "material": "{{ material }}",
+        "color": "{{ color }}",
+        "current_print_state": "{{ current_print_state }}"
+      }
+
+  spoolman_get_spool:
+    url: "http://spoolman:8099/v1/spool?extra.active_tray=P1S_01P00C632902171_AMS_19C51A620400DSG_tray_{{ tray_id }}"
+    method: GET
+    content_type: "application/json"
+
+  spoolman_use_filament:
+    url: "http://spoolman:8099/v1/spool/{{ spool_id }}/use"
+    method: POST
+    headers:
+      Content-Type: "application/json"
+    payload: >
+      {
+        "use_weight": {{ amount_g | default(0) | round(2) }}
+      }
+
+# Template sensors for filament tracking
+template:
+  - sensor:
+      - name: "SpoolmanSync 01p00c632902171 Filament Usage"
+        unique_id: spoolmansync-01p00c632902171-filament-usage
+        state: >
+          {{ states('sensor.p1s_01p00c632902171_print_weight') | float(0) / 100 *
+             states('sensor.p1s_01p00c632902171_print_progress') | float(0) }}
+        availability: >
+          {{ states('sensor.p1s_01p00c632902171_print_weight') not in ['unknown', 'unavailable'] }}
+
+      - name: "SpoolmanSync 01p00c632902171 Active Tray"
+        unique_id: spoolmansync-01p00c632902171-active-tray
+        state: >
+          {% if state_attr('sensor.p1s_01p00c632902171_externalspool_external_spool', 'active') in [true, 'true', 'True'] %}
+            0
+          {% elif state_attr('sensor.p1s_01p00c632902171_ams_1_tray_1', 'active') in [true, 'true', 'True'] %}
+            11
+          {% elif state_attr('sensor.p1s_01p00c632902171_ams_1_tray_2', 'active') in [true, 'true', 'True'] %}
+            12
+          {% elif state_attr('sensor.p1s_01p00c632902171_ams_1_tray_3', 'active') in [true, 'true', 'True'] %}
+            13
+          {% elif state_attr('sensor.p1s_01p00c632902171_ams_1_tray_4', 'active') in [true, 'true', 'True'] %}
+            14
+          {% else %}
+            none
+          {% endif %}
+        availability: >
+          {{ expand([
+            'sensor.p1s_01p00c632902171_externalspool_external_spool',
+            'sensor.p1s_01p00c632902171_ams_1_tray_1',
+            'sensor.p1s_01p00c632902171_ams_1_tray_2',
+            'sensor.p1s_01p00c632902171_ams_1_tray_3',
+            'sensor.p1s_01p00c632902171_ams_1_tray_4'
+          ]) | rejectattr('state', 'eq', 'unavailable') | list | count > 0 }}
+
+# Dashboard helper entities for P1S and Spoolman automation support
+input_boolean:
+  bed_is_clear:
+    name: "P1S Bed is Clear"
+    initial: off
+    icon: mdi:checkbox-marked-circle-outline
+
+timer:
+  bed_heating_timer:
+    name: "P1S Bed Heating Timer"
+
+number:
+  p1s_01p00c632902171_bed_target_temperature:
+    name: "P1S Bed Target Temperature"
+    min: 0
+    max: 120
+    step: 1
+    mode: slider
+    unit_of_measurement: °C
+    icon: mdi:thermometer
+
+input_text:
+  current_active_spool_id:
+    name: "P1S Current Active Spool ID"
+    initial: "Unassigned"
+    max: 20
+  p1s_print_history_log_container:
+    name: "P1S Print History Log Container"
+    initial: ""
+    max: 1024
+  ams_slot_0_spool_id:
+    name: "AMS Slot 0 Spool ID"
+    initial: "0"
+    max: 20
+  ams_slot_1_spool_id:
+    name: "AMS Slot 1 Spool ID"
+    initial: "1"
+    max: 20
+  ams_slot_2_spool_id:
+    name: "AMS Slot 2 Spool ID"
+    initial: "2"
+    max: 20
+  ams_slot_3_spool_id:
+    name: "AMS Slot 3 Spool ID"
+    initial: "3"
+    max: 20
+
+input_select:
+  active_spool_selector:
+    name: "Active Spool Selector"
+    options:
+      - "Spool #1"
+      - "Spool #2"
+      - "Spool #3"
+      - "Spool #4"
+      - "Spool #5"
+    initial: "Spool #1"
+  external_spool:
+    name: "External Spool"
+    options:
+      - "Spool #External"
+    initial: "Spool #External"
+  input_select_ams_slot_0_spool:
+    name: "AMS Slot 0 Spool"
+    options:
+      - "Spool #1"
+    initial: "Spool #1"
+  input_select_ams_slot_1_spool:
+    name: "AMS Slot 1 Spool"
+    options:
+      - "Spool #2"
+    initial: "Spool #2"
+  input_select_ams_slot_2_spool:
+    name: "AMS Slot 2 Spool"
+    options:
+      - "Spool #3"
+    initial: "Spool #3"
+  input_select_ams_slot_3_spool:
+    name: "AMS Slot 3 Spool"
+    options:
+      - "Spool #4"
+    initial: "Spool #4"
+
+image:
+  office_p1s_01p00c632902171_camera:
+    name: "P1S Camera Image"
+    file_path: /config/www/bambu_print.jpg
+  p1s_01p00c632902171_cover_image:
+    name: "P1S Cover Image"
+    file_path: /config/www/bambu_cover.jpg
+
+switch:
+  - platform: template
+    switches:
+      p1s:
+        friendly_name: "P1S"
+        value_template: "{{ is_state('switch.p1s_chamber_light', 'on') }}"
+        turn_on:
+          service: switch.turn_on
+          target:
+            entity_id: switch.p1s_chamber_light
+        turn_off:
+          service: switch.turn_off
+          target:
+            entity_id: switch.p1s_chamber_light
+
