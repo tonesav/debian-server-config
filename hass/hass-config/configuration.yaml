@@ -64,7 +64,7 @@ utility_meter:
 # REST commands to send updates to SpoolmanSync webhook
 rest_command:
   spoolmansync_update_spool:
-    url: "http://192.168.1.224:3080/api/webhook"
+    url: "http://127.0.0.1:3080/api/webhook"
     method: POST
     headers:
       Content-Type: "application/json"
@@ -82,7 +82,7 @@ rest_command:
       }
 
   spoolmansync_tray_change:
-    url: "http://192.168.1.224:3080/api/webhook"
+    url: "http://127.0.0.1:3080/api/webhook"
     method: POST
     headers:
       Content-Type: "application/json"
@@ -99,12 +99,12 @@ rest_command:
       }
 
   spoolman_get_spool:
-    url: "http://spoolman:8099/v1/spool?extra.active_tray=P1S_01P00C632902171_AMS_19C51A620400DSG_tray_{{ tray_id }}"
+    url: "http://127.0.0.1:8099/v1/spool?extra.active_tray=P1S_01P00C632902171_AMS_19C51A620400DSG_tray_{{ tray_id }}"
     method: GET
     content_type: "application/json"
 
   spoolman_use_filament:
-    url: "http://spoolman:8099/v1/spool/{{ spool_id }}/use"
+    url: "http://127.0.0.1:8099/v1/spool/{{ spool_id }}/use"
     method: POST
     headers:
       Content-Type: "application/json"
@@ -240,18 +240,17 @@ image:
     name: "P1S Cover Image"
     file_path: /config/www/bambu_cover.jpg
 
-switch:
-  - platform: template
-    switches:
-      p1s:
-        friendly_name: "P1S"
-        value_template: "{{ is_state('switch.p1s_chamber_light', 'on') }}"
-        turn_on:
-          service: switch.turn_on
-          target:
-            entity_id: switch.p1s_chamber_light
-        turn_off:
-          service: switch.turn_off
-          target:
-            entity_id: switch.p1s_chamber_light
+template:
+  switch:
+    - name: "P1S"
+      unique_id: p1s
+      turn_on:
+        service: switch.turn_on
+        target:
+          entity_id: switch.p1s_chamber_light
+      turn_off:
+        service: switch.turn_off
+        target:
+          entity_id: switch.p1s_chamber_light
+      value_template: "{{ is_state('switch.p1s_chamber_light', 'on') }}"
 
